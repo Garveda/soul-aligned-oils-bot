@@ -1,4 +1,4 @@
-worker: python main_scheduler.py
+web: python main_scheduler.py
 
 
 

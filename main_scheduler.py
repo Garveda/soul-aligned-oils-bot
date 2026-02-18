@@ -15,28 +15,30 @@ from scheduler import DailyScheduler
 
 
 def setup_logging():
-    """Set up logging configuration."""
-    log_dir = Path(Config.LOG_FILE_PATH).parent
-    log_dir.mkdir(exist_ok=True)
-    
+    """Set up logging configuration. Resilient for Railway (no crash if log file fails)."""
     log_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
     date_format = '%Y-%m-%d %H:%M:%S'
     
-    # File handler
-    file_handler = logging.FileHandler(Config.LOG_FILE_PATH, encoding='utf-8')
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(logging.Formatter(log_format, date_format))
-    
-    # Console handler
+    # Console handler (always works - Railway captures stdout)
     console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(getattr(logging, Config.LOG_LEVEL.upper()))
+    console_handler.setLevel(getattr(logging, Config.LOG_LEVEL.upper(), logging.INFO))
     console_handler.setFormatter(logging.Formatter(log_format, date_format))
     
-    # Root logger
     root_logger = logging.getLogger()
     root_logger.setLevel(logging.DEBUG)
-    root_logger.addHandler(file_handler)
     root_logger.addHandler(console_handler)
+    
+    # File handler (optional - skip if Railway/ephemeral filesystem)
+    try:
+        log_dir = Path(Config.LOG_FILE_PATH).parent
+        log_dir.mkdir(parents=True, exist_ok=True)
+        file_handler = logging.FileHandler(Config.LOG_FILE_PATH, encoding='utf-8')
+        file_handler.setLevel(logging.DEBUG)
+        file_handler.setFormatter(logging.Formatter(log_format, date_format))
+        root_logger.addHandler(file_handler)
+    except (OSError, PermissionError) as e:
+        # Railway/ephemeral FS: log file may not be writable - console only is fine
+        root_logger.warning(f"Could not create log file (using console only): {e}")
     
     # Suppress verbose library logs
     logging.getLogger('telegram').setLevel(logging.WARNING)
