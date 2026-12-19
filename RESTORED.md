@@ -137,7 +137,7 @@ pip install -r requirements.txt
 - Update in `.env`
 
 **German still in English:**
-- Change to `OPENAI_MODEL=gpt-4`
+- Change to `OPENAI_MODEL=gpt-4o`
 
 **Can't find chat IDs:**
 ```powershell

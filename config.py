@@ -16,7 +16,9 @@ class Config:
     
     # OpenAI Configuration
     OPENAI_API_KEY: str = os.getenv('OPENAI_API_KEY', '')
-    OPENAI_MODEL: str = os.getenv('OPENAI_MODEL', 'gpt-4')
+    OPENAI_MODEL: str = os.getenv('OPENAI_MODEL', 'gpt-4o')
+    # Tried in this order if OPENAI_MODEL is no longer offered by OpenAI
+    OPENAI_FALLBACK_MODELS: List[str] = ['gpt-4o', 'gpt-4.1', 'gpt-4o-mini']
     
     # Telegram Configuration
     TELEGRAM_BOT_TOKEN: str = os.getenv('TELEGRAM_BOT_TOKEN', '')

@@ -7,14 +7,34 @@ with doTerra essential oil recommendations in multiple languages.
 import json
 import logging
 import random
+import re
 from datetime import datetime
 from typing import Dict, List, Optional
-from openai import OpenAI
+from openai import NotFoundError, OpenAI
 
 from config import Config
 
 # Set up logging
 logger = logging.getLogger(__name__)
+
+# Phrases that hint at internal use. Matched anywhere in the text, so that
+# compounds and inflected forms ("Gelkapseln", "austrinken") are caught too.
+UNSAFE_PHRASES = [
+    'drink', 'ingest', 'consume', 'take internally', 'swallow',
+    'add to water', 'add to food', 'internally', 'capsule', 'kapsel',
+    'trinken', 'einnehmen', 'belső', 'ivás', 'lenyel', 'kapszula', 'orális'
+]
+# "oral" only at the start of a word, otherwise "floral" would be flagged.
+UNSAFE_ORAL = re.compile(r'\b(?:per)?oral')
+
+
+def find_unsafe_phrases(message: str) -> List[str]:
+    """Return the phrases in a message that suggest internal use of oils."""
+    text = message.lower()
+    found = [phrase for phrase in UNSAFE_PHRASES if phrase in text]
+    if UNSAFE_ORAL.search(text):
+        found.append('oral')
+    return found
 
 
 class AffirmationGenerator:
@@ -158,10 +178,36 @@ class AffirmationGenerator:
     def __init__(self, db=None, lunar_calendar=None):
         """Initialize the affirmation generator."""
         self.client = OpenAI(api_key=Config.OPENAI_API_KEY)
+        self.model = Config.OPENAI_MODEL
         self.oils = self._load_oils()
         self.db = db
         self.lunar_calendar = lunar_calendar
         
+    def _request_message(self, system_content: str, prompt: str) -> str:
+        """Ask OpenAI for a message; switch models if the current one was retired."""
+        candidates = [self.model] + [m for m in Config.OPENAI_FALLBACK_MODELS if m != self.model]
+        last_error = None
+        for model in candidates:
+            try:
+                response = self.client.chat.completions.create(
+                    model=model,
+                    messages=[
+                        {"role": "system", "content": system_content},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=0.8,
+                    max_tokens=600
+                )
+            except NotFoundError as e:
+                logger.warning(f"OpenAI model '{model}' is not available: {e}")
+                last_error = e
+                continue
+            if model != self.model:
+                logger.warning(f"Using OpenAI model '{model}' instead of '{self.model}'. Please update OPENAI_MODEL.")
+                self.model = model
+            return response.choices[0].message.content.strip()
+        raise last_error
+
     def _load_oils(self) -> List[Dict]:
         """Load doTerra oils from JSON database."""
         try:
@@ -568,28 +614,10 @@ You create daily affirmations that are:
 Write naturally and fluidly, not stiff or robotic.
 CRITICAL: Oil names must ALWAYS be in English (original doTerra names)."""
             
-            response = self.client.chat.completions.create(
-                model=Config.OPENAI_MODEL,
-                messages=[
-                    {"role": "system", "content": system_content},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.8,
-                max_tokens=600
-            )
-            
-            message = response.choices[0].message.content.strip()
+            message = self._request_message(system_content, prompt)
             
             # CRITICAL SAFETY: Validate message for internal consumption suggestions
-            unsafe_phrases = [
-                'drink', 'ingest', 'consume', 'take internally', 'swallow', 
-                'add to water', 'add to food', 'add to drink', 'oral', 
-                'internally', 'capsule', 'kapsel', 'trinken', 'einnehmen',
-                'belső', 'ivás', 'lenyel', 'kapszula', 'orális'
-            ]
-            
-            message_lower = message.lower()
-            detected_unsafe = [phrase for phrase in unsafe_phrases if phrase in message_lower]
+            detected_unsafe = find_unsafe_phrases(message)
             
             # Regenerate if unsafe phrases detected (max 3 attempts)
             max_attempts = 3
@@ -607,19 +635,8 @@ CRITICAL: Oil names must ALWAYS be in English (original doTerra names)."""
                 else:
                     safety_note = "\n\n🚨 CRITICAL: Previous message contained unsafe phrasing. Create a NEW message that mentions EXCLUSIVELY external use (topical, aromatic, in carrier oil). NEVER internal consumption!"
                 
-                response = self.client.chat.completions.create(
-                    model=Config.OPENAI_MODEL,
-                    messages=[
-                        {"role": "system", "content": system_content},
-                        {"role": "user", "content": prompt + safety_note}
-                    ],
-                    temperature=0.8,
-                    max_tokens=600
-                )
-                
-                message = response.choices[0].message.content.strip()
-                message_lower = message.lower()
-                detected_unsafe = [phrase for phrase in unsafe_phrases if phrase in message_lower]
+                message = self._request_message(system_content, prompt + safety_note)
+                detected_unsafe = find_unsafe_phrases(message)
                 attempt += 1
             
             # If still unsafe after max attempts, use safe fallback

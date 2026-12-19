@@ -34,7 +34,7 @@ Add your configuration:
 ```env
 # OpenAI Configuration
 OPENAI_API_KEY=your_openai_key
-OPENAI_MODEL=gpt-4
+OPENAI_MODEL=gpt-4o
 
 # Telegram Configuration  
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
@@ -95,7 +95,7 @@ Supported languages: `en` (English), `de` (German)
 
 - `SEND_TIME`: When to send daily (HH:MM format, 24-hour)
 - `TIMEZONE`: Your timezone (e.g., `Europe/Berlin`, `America/New_York`)
-- `OPENAI_MODEL`: `gpt-4` (best quality) or `gpt-3.5-turbo` (cheaper)
+- `OPENAI_MODEL`: `gpt-4o` (best quality) or `gpt-4o-mini` (cheaper)
 - `TESTING_MODE`: `True` to preview without sending
 
 ## 📱 Example Message

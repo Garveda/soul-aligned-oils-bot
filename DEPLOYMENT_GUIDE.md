@@ -72,7 +72,7 @@ In Railway dashboard:
 
 ```
 OPENAI_API_KEY=your_actual_key_here
-OPENAI_MODEL=gpt-4
+OPENAI_MODEL=gpt-4o
 TELEGRAM_BOT_TOKEN=your_actual_token_here
 TELEGRAM_CHAT_IDS=1234567890,0987654321
 CHAT_LANGUAGES=de,de
@@ -180,7 +180,7 @@ fly launch
 
 ```bash
 fly secrets set OPENAI_API_KEY="your_key_here"
-fly secrets set OPENAI_MODEL="gpt-4"
+fly secrets set OPENAI_MODEL=gpt-4o
 fly secrets set TELEGRAM_BOT_TOKEN="your_token_here"
 fly secrets set TELEGRAM_CHAT_IDS="1234567890,0987654321"
 fly secrets set CHAT_LANGUAGES="de,de"

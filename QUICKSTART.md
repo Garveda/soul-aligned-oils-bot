@@ -35,7 +35,7 @@ Paste this and fill in YOUR values:
 ```env
 # OpenAI Configuration
 OPENAI_API_KEY=sk-your-actual-key-here
-OPENAI_MODEL=gpt-4
+OPENAI_MODEL=gpt-4o
 
 # Telegram Configuration
 TELEGRAM_BOT_TOKEN=1234567890:ABCdefGHIjklMNO
@@ -104,7 +104,7 @@ pip install -r requirements.txt
 - Update TELEGRAM_BOT_TOKEN in .env
 
 **Messages in English when should be German**
-- Change to `OPENAI_MODEL=gpt-4`
+- Change to `OPENAI_MODEL=gpt-4o`
 - GPT-4 follows language instructions better
 
 **Can't find chat IDs**

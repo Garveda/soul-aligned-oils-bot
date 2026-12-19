@@ -58,6 +58,10 @@ class LunarCalendar:
         '2026-10-27', '2026-11-07', '2026-11-18',
         '2026-11-29', '2026-12-10', '2026-12-21',
     }
+    # After the last listed date the list continues in the same 11-day rhythm
+    # it has followed since 2025, so it does not run out again.
+    LAST_LISTED_PORTAL_DAY = date(2026, 12, 21)
+    PORTAL_DAY_INTERVAL = 11
     
     def __init__(self, db: Database):
         """Initialize lunar calendar."""
@@ -68,8 +72,10 @@ class LunarCalendar:
         """Check if a date is a portal day."""
         if check_date is None:
             check_date = date.today()
-        date_str = check_date.isoformat()
-        return date_str in self.PORTAL_DAYS
+        if check_date > self.LAST_LISTED_PORTAL_DAY:
+            days = (check_date - self.LAST_LISTED_PORTAL_DAY).days
+            return days % self.PORTAL_DAY_INTERVAL == 0
+        return check_date.isoformat() in self.PORTAL_DAYS
     
     def get_moon_phase(self, check_date: date = None) -> Optional[str]:
         """Get moon phase for a date using API or calculation."""

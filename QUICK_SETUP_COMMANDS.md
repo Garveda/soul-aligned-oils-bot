@@ -54,7 +54,7 @@ In Railway → Your Project → **Variables** tab, add:
 
 ```
 OPENAI_API_KEY=your_openai_key_here
-OPENAI_MODEL=gpt-4
+OPENAI_MODEL=gpt-4o
 TELEGRAM_BOT_TOKEN=your_telegram_token_here
 TELEGRAM_CHAT_IDS=5700477215,1626046234,6228197533,6537608925
 CHAT_LANGUAGES=de,de,de,de
